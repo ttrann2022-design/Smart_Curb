@@ -19,6 +19,7 @@
     "test:rules": "node --test scripts/test-rules.mjs",
     "test:assistant": "node --test scripts/test-assistant.mjs",
     "test:latency": "node --test scripts/test-latency.mjs",
+    "test:landing": "node --test scripts/test-landing.mjs",
     "test:history": "node --test scripts/test-history.mjs",
     "test:history-recorder": "node --test scripts/test-history-recorder.mjs",
     "test:import": "node --test scripts/test-import.mjs",
@@ -34,7 +35,8 @@
     "firebase": "^12.19.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
-    "react-router-dom": "^7.18.4"
+    "react-router-dom": "^7.18.4",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -6,14 +6,18 @@ import { useDataMode } from "../dataMode";
 import { LEAD_LIMITS, createLead, leadErrors } from "../leads";
 import { FACILITIES } from "../site";
 import { DEFAULT_ALERTS, STALL_WORD, statusKey } from "../units";
+import { LED_HEX } from "../theme";
+import { CURB_TO_RECEIVER_BENCHMARK } from "../analytics/latencyBenchmarks";
 import { Button, Input, Notice, Select } from "../components/ui";
 import logo from "../assets/smartcurb-logo.jpg";
 import Icon from "../components/Icon";
 import LotPlan, { StallMark } from "../components/LotPlan";
+import CurbStory from "../landing/CurbStory";
 
 // Public page for signed-out visitors at "/". Signed-in staff go straight to the Overview.
 // Honest by design: Smart Wheel Stop is a student prototype, so there are no customers,
-// statistics or prices here.
+// prices, battery life or accuracy claims here, and every number says where it comes from.
+// Always dark (Lime), whatever theme this browser last used in the dashboard.
 
 function Brand() {
   return (
@@ -24,28 +28,151 @@ function Brand() {
   );
 }
 
-const FLOW = [
-  { icon: "units", title: "Sensor", text: "A sensor in each wheel stop notices when a car pulls in or leaves." },
-  { icon: "radio", title: "Radio", text: "The curb radios that change to a receiver nearby, so there's no cable to every space." },
-  { icon: "cloud", title: "Cloud", text: "The receiver writes it to a cloud database, where every screen picks it up." },
-  { icon: "overview", title: "Dashboard and app", text: "Staff see every lot here. Drivers see free spaces in the app and on lot signs." },
+const reducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// Fades sections in as they scroll into view. Nothing is hidden without JavaScript,
+// without IntersectionObserver, or with reduced motion (the CSS only hides under .ld-reveal-on).
+function useReveal(rootRef) {
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || reducedMotion() || typeof IntersectionObserver === "undefined") return undefined;
+    root.classList.add("ld-reveal-on");
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (e.isIntersecting) { e.target.classList.add("is-in"); io.unobserve(e.target); }
+      });
+    }, { rootMargin: "0px 0px -10% 0px", threshold: 0.12 });
+    root.querySelectorAll("[data-reveal]").forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [rootRef]);
+}
+
+// The pinned 3D curb and the four chapters that scroll past it.
+function Story() {
+  return (
+    <CurbStory>
+      {({ led, mode, colors, colorWord }) => (
+        <>
+          <section className="ld-ch ld-ch-hero" aria-labelledby="ld-hero-h">
+            <div className="ld-wrap">
+              <div className="ld-ch-copy">
+                <p className="ld-kicker">Smart Wheel Stop · Student prototype</p>
+                <h1 id="ld-hero-h" className="ld-display">Every parking space, on one screen</h1>
+                <p className="ld-lede">A curb at each space senses whether a car is parked, shows it on its LED panel and reports it to the dashboard live.</p>
+                <div className="ld-cta">
+                  <a href="#quote" className="sws-btn sws-btn-primary sws-btn-lg">Request a quote</a>
+                  <a href="#how" className="sws-btn sws-btn-secondary sws-btn-lg">See how it works</a>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section className="ld-ch ld-ch-curb" aria-labelledby="ld-curb-h">
+            <div className="ld-wrap">
+              <div className="ld-ch-copy">
+                <p className="ld-kicker">The curb</p>
+                <h2 id="ld-curb-h" className="ld-h2">Five colours. Your words.</h2>
+                <p className="ld-lede">Set each curb&apos;s LED colour and up to 16 characters of panel text from the dashboard. The Receiver sends it to the curb over LoRa.</p>
+                <ul className="ld-swatches" aria-label="The five LED colours">
+                  {colors.map((m) => (
+                    <li key={m.color} className={mode === "3d" && led.color === m.color ? "is-on" : undefined}>
+                      <span className="ld-swatch" style={{ background: LED_HEX[m.color] }} aria-hidden="true" />
+                      {colorWord[m.color]}
+                    </li>
+                  ))}
+                </ul>
+                <p className="ld-fine">An occupied curb turns its LED off; the look you set shows while the space is free.</p>
+              </div>
+            </div>
+          </section>
+
+          <section className="ld-ch ld-ch-inside" aria-labelledby="ld-inside-h">
+            <div className="ld-wrap">
+              <div className="ld-ch-copy">
+                <p className="ld-kicker">Inside</p>
+                <h2 id="ld-inside-h" className="ld-h2">Open it up</h2>
+                <p className="ld-lede">An ultrasonic sensor sees the car, a LoRa board radios the change, and a battery runs it.</p>
+                <ul className="ld-parts">
+                  <li>LED panel</li>
+                  <li>Ultrasonic sensor</li>
+                  <li>LoRa board</li>
+                  <li>Battery</li>
+                  <li>Wiring</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <section className="ld-ch ld-ch-side" aria-labelledby="ld-side-h">
+            <div className="ld-wrap">
+              <div className="ld-ch-copy">
+                <p className="ld-kicker">Profile</p>
+                <h2 id="ld-side-h" className="ld-h2">Low, with a sloped front</h2>
+                <p className="ld-lede">A laser-cut MDF case that sits at the head of a space, its front sloped back toward the lid.</p>
+              </div>
+            </div>
+          </section>
+        </>
+      )}
+    </CurbStory>
+  );
+}
+
+const B = CURB_TO_RECEIVER_BENCHMARK;
+const STATS = [
+  { value: "915", unit: "MHz", label: "LoRa radio", note: "Each curb radios its changes to the Receiver." },
+  { value: "5", unit: "colours", label: "LED colours", note: "Red, blue, green, gold and white." },
+  { value: "16", unit: "characters", label: "Panel text", note: "Typed on the dashboard, shown on the curb." },
+  { value: String(B.medianMs), unit: "ms", label: "Curb to Receiver, median", note: `A simulated benchmark of ${B.samples} events, not measured on the curbs.` },
 ];
 
-// Sensor → radio → cloud → dashboard. A lime pulse travels each link in turn;
+function Numbers() {
+  return (
+    <section id="numbers" className="ld-sec" aria-labelledby="ld-num-h">
+      <div className="ld-wrap">
+        <div className="ld-head" data-reveal>
+          <h2 id="ld-num-h" className="ld-h2">By the numbers</h2>
+          <p className="ld-lede">Every figure comes from the app and its documentation, and each latency figure says how it was measured.</p>
+        </div>
+        <ul className="ld-stats">
+          {STATS.map((s, i) => (
+            <li key={s.label} className="ld-stat" data-reveal style={{ "--d": `${i * 70}ms` }}>
+              <span className="ld-stat-v">{s.value}<span className="ld-stat-u">{s.unit}</span></span>
+              <span className="ld-stat-k">{s.label}</span>
+              <span className="ld-stat-n">{s.note}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="ld-fine ld-stats-foot" data-reveal>
+          Receiver to Firebase is measured live on the dashboard&apos;s Analytics page. Firebase to dashboard is usually too small to measure with a browser clock.
+        </p>
+      </div>
+    </section>
+  );
+}
+
+// Curb → LoRa → Receiver → Firebase → dashboard. A lime pulse travels each link in turn;
 // with reduced motion the links are plain arrows.
+const FLOW = [
+  { icon: "units", title: "Curb", text: "Its ultrasonic sensor sees whether a car is parked." },
+  { icon: "radio", title: "LoRa", text: "915 MHz radio: no cable to each space." },
+  { icon: "inbox", title: "Receiver", text: "Gets the packets and writes them over Wi-Fi." },
+  { icon: "cloud", title: "Firebase", text: "The Realtime Database every screen reads." },
+  { icon: "overview", title: "Dashboard", text: "Shows every lot live, in a web browser." },
+];
+
 function HowItWorks() {
   return (
     <section id="how" className="ld-sec" aria-labelledby="ld-how-h">
       <div className="ld-wrap">
-        <div className="ld-sec-head">
-          <span className="ld-sec-k">How it works</span>
-          <h2 id="ld-how-h" className="ld-sec-h">From the curb to your screen</h2>
+        <div className="ld-head" data-reveal>
+          <h2 id="ld-how-h" className="ld-h2">From the curb to your screen</h2>
+          <p className="ld-lede">A car pulls in, and the change travels five steps to the dashboard.</p>
         </div>
-        <ol className="ld-flow">
+        <ol className="ld-flow" data-reveal>
           {FLOW.map((step, i) => (
-            <li key={step.title} className="ld-flow-step sws-enter" style={{ "--d": `${i * 80}ms`, "--i": i }}>
+            <li key={step.title} className="ld-flow-step" style={{ "--i": i }}>
               <span className="ld-flow-icon" aria-hidden="true"><Icon name={step.icon} size={26} strokeWidth={1.6} /></span>
-              <span className="ld-flow-n" aria-hidden="true">0{i + 1}</span>
               <h3 className="ld-flow-h">{step.title}</h3>
               <p className="ld-flow-p">{step.text}</p>
               {i < FLOW.length - 1 && (
@@ -54,6 +181,9 @@ function HowItWorks() {
             </li>
           ))}
         </ol>
+        <p className="ld-fine ld-flow-back" data-reveal>
+          LED colour, text and brightness travel back the same way: dashboard, Firebase, Receiver, curb.
+        </p>
       </div>
     </section>
   );
@@ -75,8 +205,6 @@ function buildDemoLot() {
   units[13][1].battery = 12;
   return units;
 }
-
-const reducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function DemoLot() {
   const [units, setUnits] = useState(buildDemoLot);
@@ -108,93 +236,63 @@ function DemoLot() {
   const picked = selected && units.find(([id]) => id === selected);
 
   return (
-    <section id="demo" className="ld-sec" aria-labelledby="ld-demo-h">
-      <div className="ld-wrap ld-demo">
-        <div className="ld-demo-copy">
-          <div className="ld-sec-head" style={{ marginBottom: "var(--sp-4)" }}>
-            <span className="ld-sec-k">Live lot plan</span>
-            <h2 id="ld-demo-h" className="ld-sec-h">One block per space</h2>
-            <p className="ld-sec-sub">
-              This is the plan staff see on the dashboard. Each block is one curb: it changes the moment a car arrives or leaves.
-            </p>
-          </div>
-          <ul className="ld-legend" aria-label="Legend">
-            <li><StallMark status="open" swatch />{STALL_WORD.open}</li>
-            <li><StallMark status="occupied" swatch />{STALL_WORD.occupied}</li>
-            <li><StallMark status="offline" swatch />{STALL_WORD.offline}</li>
-            <li><StallMark status="ring" low swatch />Low battery</li>
-          </ul>
-          <div className="ld-demo-ctl">
-            <button type="button" className="sws-btn sws-btn-secondary sws-btn-sm" onClick={() => setPlaying((p) => !p)}>
-              <Icon name={playing ? "pause" : "play"} size={14} />
-              {playing ? "Pause demo" : "Play demo"}
-            </button>
-            <p className="ld-demo-pick" aria-live="polite">
-              {picked ? <><span className="sws-mono">{picked[0]}</span>: {STALL_WORD[statusKey(picked[1])].toLowerCase()}</> : "Select a space to inspect it."}
-            </p>
-          </div>
-        </div>
-        <div className="ld-demo-plan">
-          <span className="ld-demo-badge">Demo · simulated data</span>
-          <LotPlan
-            name="Demo lot"
-            units={units}
-            alerts={DEFAULT_ALERTS}
-            now={now}
-            selected={selected}
-            onSelect={(id) => setSelected((cur) => (cur === id ? null : id))}
-          />
-        </div>
+    <div className="ld-demo" data-reveal>
+      <span className="ld-demo-badge">Demo · simulated data</span>
+      <LotPlan
+        name="Demo lot"
+        units={units}
+        alerts={DEFAULT_ALERTS}
+        now={now}
+        selected={selected}
+        onSelect={(id) => setSelected((cur) => (cur === id ? null : id))}
+      />
+      <div className="ld-demo-ctl">
+        <ul className="ld-legend" aria-label="Legend">
+          <li><StallMark status="open" swatch />{STALL_WORD.open}</li>
+          <li><StallMark status="occupied" swatch />{STALL_WORD.occupied}</li>
+          <li><StallMark status="offline" swatch />{STALL_WORD.offline}</li>
+          <li><StallMark status="ring" low swatch />Low battery</li>
+        </ul>
+        <button type="button" className="sws-btn sws-btn-secondary sws-btn-sm" onClick={() => setPlaying((p) => !p)}>
+          <Icon name={playing ? "pause" : "play"} size={14} />
+          {playing ? "Pause demo" : "Play demo"}
+        </button>
       </div>
-    </section>
+      <p className="ld-demo-pick" aria-live="polite">
+        {picked ? <><span className="sws-mono">{picked[0]}</span>: {STALL_WORD[statusKey(picked[1])].toLowerCase()}</> : "Select a space to inspect it."}
+      </p>
+    </div>
   );
 }
 
-// Only what the prototype actually does today.
+// From docs/USER_GUIDE.md: only what the dashboard does today.
 const FEATURES = [
-  { icon: "lots", title: "Every lot at a glance", text: "Each lot drawn as a plan, with free, occupied and offline spaces updating live." },
-  { icon: "alert", title: "Alerts that matter", text: "Curbs that go offline or run low on battery are flagged before anyone has to go looking." },
-  { icon: "sign", title: "Lot entrance signs", text: "A full-screen free-space count for a display at each entrance. It needs no sign-in." },
-  { icon: "units", title: "LED zones and panel text", text: "Set a curb's zone colour and panel text from the dashboard. It's written to Firebase, and the Receiver sends it to the LED matrix." },
-  { icon: "analytics", title: "Analytics", text: "Occupancy through the day and week, and how quickly changes reach the screen." },
-  { icon: "users", title: "Roles for your team", text: "Viewers watch, operators change zones and text, managers handle users and setup." },
+  { icon: "overview", title: "Free spots", text: "The big number on the Overview is how many spots are free right now, with each lot drawn as a plan." },
+  { icon: "sparkle", title: "LED control", text: "Pick a curb, choose one of five colours, type up to 16 characters and set brightness from 0 to 100%." },
+  { icon: "clock", title: "Timed states", text: "Change what the LEDs show by time of day, like dimming them overnight or showing RESERVED in gold on weekdays." },
+  { icon: "offline", title: "Offline alerts", text: "Curbs that are offline or low on battery are listed under Needs attention." },
 ];
 
-function WhatYouGet() {
+function Dashboard() {
   return (
-    <section id="features" className="ld-sec" aria-labelledby="ld-feat-h">
+    <section id="dashboard" className="ld-sec" aria-labelledby="ld-dash-h">
       <div className="ld-wrap">
-        <div className="ld-sec-head">
-          <span className="ld-sec-k">What you get</span>
-          <h2 id="ld-feat-h" className="ld-sec-h">A dashboard built around the curbs</h2>
+        <div className="ld-head" data-reveal>
+          <h2 id="ld-dash-h" className="ld-h2">A dashboard built around the curbs</h2>
+          <p className="ld-lede">Free spots, LED control, timed states and offline alerts, in a web browser.</p>
         </div>
-        <ul className="ld-feats">
-          {FEATURES.map((f, i) => (
-            <li key={f.title} className="ld-feat sws-enter" style={{ "--d": `${i * 50}ms` }}>
-              <Icon name={f.icon} size={20} />
-              <h3 className="ld-feat-h">{f.title}</h3>
-              <p className="ld-feat-p">{f.text}</p>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
-  );
-}
-
-const BUILT_FOR = ["Campuses", "Stadiums", "Airports", "Hospitals", "Shopping centers", "Cities"];
-
-function BuiltFor() {
-  return (
-    <section id="built-for" className="ld-sec ld-built" aria-labelledby="ld-built-h">
-      <div className="ld-wrap">
-        <h2 id="ld-built-h" className="ld-sec-k ld-built-h">Built for</h2>
-        <ul className="ld-built-row">
-          {BUILT_FOR.map((name) => <li key={name}>{name}</li>)}
-        </ul>
-        <p className="ld-built-note">
-          Designed with these in mind: each facility type gets its own zone presets in setup. Smart Wheel Stop isn't installed at any of them yet.
-        </p>
+        <div className="ld-dash">
+          <DemoLot />
+          <ul className="ld-feats">
+            {FEATURES.map((f, i) => (
+              <li key={f.title} className="ld-feat" data-reveal style={{ "--d": `${i * 70}ms` }}>
+                <Icon name={f.icon} size={20} />
+                <h3 className="ld-feat-h">{f.title}</h3>
+                <p className="ld-feat-p">{f.text}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </section>
   );
@@ -342,6 +440,8 @@ function QuoteForm() {
 
 function Landing() {
   const navigate = useNavigate();
+  const rootRef = useRef(null);
+  useReveal(rootRef);
 
   useEffect(() => onAuthStateChanged(auth, (user) => {
     if (user) navigate("/overview", { replace: true });
@@ -355,38 +455,20 @@ function Landing() {
   }, []);
 
   return (
-    <div className="ld">
+    <div ref={rootRef} className="ld" data-theme="lime">
       <a href="#main" className="sws-skip">Skip to content</a>
       <header className="ld-top">
         <div className="ld-wrap ld-top-in">
           <Brand />
-          <nav aria-label="Site" className="ld-top-nav">
-            <a href="#how" className="ld-top-link">How it works</a>
-            <Link to="/login" className="ld-top-link">Staff sign in</Link>
-            <a href="#quote" className="sws-btn sws-btn-primary sws-btn-sm">Request a quote</a>
-          </nav>
+          <a href="#quote" className="sws-btn sws-btn-primary sws-btn-sm">Request a quote</a>
         </div>
       </header>
 
       <main id="main" tabIndex={-1}>
-        <section className="ld-hero" aria-labelledby="ld-hero-h">
-          <div className="ld-wrap">
-            <p className="ld-eyebrow sws-enter">Student prototype · Wheel stop sensors and a parking dashboard</p>
-            <h1 id="ld-hero-h" className="ld-hero-h sws-enter" style={{ "--d": "60ms" }}>Every parking space, on one screen</h1>
-            <p className="ld-hero-sub sws-enter" style={{ "--d": "120ms" }}>
-              A sensor in each wheel stop reports whether its space is taken, and staff and drivers see every lot update live.
-            </p>
-            <div className="ld-hero-cta sws-enter" style={{ "--d": "180ms" }}>
-              <a href="#quote" className="sws-btn sws-btn-primary sws-btn-lg">Request a quote</a>
-              <a href="#how" className="sws-btn sws-btn-secondary sws-btn-lg">See how it works</a>
-            </div>
-          </div>
-        </section>
-
+        <Story />
+        <Numbers />
         <HowItWorks />
-        <DemoLot />
-        <WhatYouGet />
-        <BuiltFor />
+        <Dashboard />
         <QuoteForm />
       </main>
 
@@ -398,6 +480,7 @@ function Landing() {
           </p>
           <nav aria-label="Footer" className="ld-foot-nav">
             <a href="#quote" className="sws-link">Request a quote</a>
+            <Link to="/sign" className="sws-link">Open lot sign</Link>
             <Link to="/login" className="sws-link">Staff sign in</Link>
           </nav>
         </div>

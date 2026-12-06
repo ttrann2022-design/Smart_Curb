@@ -35,6 +35,13 @@ const LABELS = [
   { selector: ".lt-src-measured", name: "latency Measured tag", surfaces: ["--card"] },
   { selector: ".lt-src-bench", name: "latency Benchmark tag", surfaces: ["--panel"] },
   { selector: ".lt-empty", name: "latency not-enough-data text", surfaces: ["--panel"] },
+  // Landing page small text: the brand kicker, fine print, stat sources, the model note
+  // and the 3D callout chips (on their own --panel background over the model).
+  { selector: ".ld-kicker", name: "landing kicker", surfaces: ["--bg"] },
+  { selector: ".ld-fine", name: "landing fine print", surfaces: ["--bg"] },
+  { selector: ".ld-stat-n", name: "landing stat source", surfaces: ["--bg"] },
+  { selector: ".ld-model-note", name: "landing model note", surfaces: ["--bg"] },
+  { selector: ".ld-callout-label", name: "landing 3D callout", surfaces: ["--panel"] },
 ];
 // The company console (src/console/console.css) uses the same themes. Each rule
 // below is read from that file: its colour is checked on its own background if it
