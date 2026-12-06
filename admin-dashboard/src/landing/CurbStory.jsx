@@ -98,7 +98,7 @@ export default function CurbStory({ children }) {
       const story = storyRef.current;
       const stage = stageRef.current;
 
-      // Scroll position → 0 (hero) … 3 (side profile): chapter i is centred at i.
+      // Scroll position → 0 (hero) … 3 (side profile): chapter i is centered at i.
       const progress = () => {
         const chapters = story.querySelectorAll(".ld-ch");
         const mid = -story.getBoundingClientRect().top + window.innerHeight / 2;

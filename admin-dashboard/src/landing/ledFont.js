@@ -1,5 +1,5 @@
 // Pixel text for the landing page's 3D curb: what its two LED matrix panels show.
-// No imports beyond the LED colours, so Node's test runner can load it (npm run test:landing).
+// No imports beyond the LED colors, so Node's test runner can load it (npm run test:landing).
 import { LED_COLORS } from "../theme.js";
 
 // The two panels side by side, as one grid of LEDs (2 × 32 columns, 8 rows).
@@ -46,7 +46,7 @@ export function ledTextWidth(text) {
 }
 
 // Which LEDs are lit for a text: a Uint8Array of LED_COLS × LED_ROWS (row by row),
-// centred. Letters the font doesn't have are left blank.
+// centered. Letters the font doesn't have are left blank.
 export function ledPixels(text, cols = LED_COLS, rows = LED_ROWS) {
   const out = new Uint8Array(cols * rows);
   const s = String(text).toUpperCase();
@@ -66,7 +66,7 @@ export function ledPixels(text, cols = LED_COLS, rows = LED_ROWS) {
   return out;
 }
 
-// What the model's panels show while "The curb" is on screen: one example per LED colour
+// What the model's panels show while "The curb" is on screen: one example per LED color
 // the app supports. The texts are examples of panel text a manager might set.
 export const LED_MESSAGES = [
   { color: "green", text: "OPEN" },
