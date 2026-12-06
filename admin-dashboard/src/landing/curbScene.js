@@ -16,7 +16,7 @@ import {
 } from "three";
 import { LED_COLS, LED_ROWS, LED_HERO, LED_MESSAGES, ledPixels } from "./ledFont.js";
 
-// Proportions (metres, roughly): about 1.2 long, low, deeper at the base than at the top.
+// Proportions (meters, roughly): about 1.2 long, low, deeper at the base than at the top.
 const L = 1.2;
 const T = 0.006; // MDF thickness
 const H = 0.15; // to the top of the end panels
@@ -29,7 +29,7 @@ const SLOPE_LEN = Math.hypot(ZF - ZFT, H - BASE);
 const SLOPE_ANGLE = -Math.atan2(ZF - ZFT, H - BASE);
 const PANEL_W = 0.3;
 const PANEL_H = 0.075;
-const PANEL_Y = 0.048; // panel centre, up the slope from the hinge
+const PANEL_Y = 0.048; // panel center, up the slope from the hinge
 
 const smooth = (a, b, x) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -373,7 +373,7 @@ export function createCurbScene({ canvas, callouts, ledHex, onLed }) {
   const calloutEls = {};
   if (callouts) callouts.querySelectorAll("[data-part]").forEach((el) => { calloutEls[el.dataset.part] = el; });
 
-  // LED look: which message is showing, and its colour.
+  // LED look: which message is showing, and its color.
   let ledKey = "";
   const setLed = (look) => {
     const k = `${look.color}|${look.text}`;
@@ -418,7 +418,7 @@ export function createCurbScene({ canvas, callouts, ledHex, onLed }) {
     wide = width >= 900;
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
-    // Wide: the copy sits on the left, so the model's centre moves right.
+    // Wide: the copy sits on the left, so the model's center moves right.
     // Narrow: the copy sits at the bottom, so the model moves up.
     if (wide) camera.setViewOffset(width, height, -width * 0.2, 0, width, height);
     else camera.setViewOffset(width, height, 0, height * 0.2, width, height);
@@ -449,7 +449,7 @@ export function createCurbScene({ canvas, callouts, ledHex, onLed }) {
     front.position.set(0, BASE - 0.024 * e, ZF + 0.2 * e);
     inside.position.y = 0.01 * e;
 
-    // The curb: cycle through the five colours; otherwise show the hero's look.
+    // The curb: cycle through the five colors; otherwise show the hero's look.
     const cycling = s > 0.55 && s < 1.6;
     setLed(cycling ? LED_MESSAGES[Math.floor(t / 1.6) % LED_MESSAGES.length] : LED_HERO);
     glowMat.opacity = 0.45 + 0.1 * Math.sin(t * 2.2);

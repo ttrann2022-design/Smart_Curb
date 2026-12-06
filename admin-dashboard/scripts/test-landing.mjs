@@ -25,7 +25,7 @@ const litColumns = (px) => {
   return [...cols].sort((a, b) => a - b);
 };
 
-test("the panels cycle through exactly the five LED colours the app supports", () => {
+test("the panels cycle through exactly the five LED colors the app supports", () => {
   assert.deepEqual(LED_COLORS, ["red", "blue", "green", "gold", "white"]);
   assert.deepEqual(LED_MESSAGES.map((m) => m.color).sort(), [...LED_COLORS].sort());
   for (const m of LED_MESSAGES) assert.ok(LED_HEX[m.color], m.color);
@@ -48,7 +48,7 @@ test("every message fits the two panels and the 16-character panel text limit", 
   }
 });
 
-test("text is centred across both panels", () => {
+test("text is centered across both panels", () => {
   const cols = litColumns(ledPixels("OPEN"));
   const w = ledTextWidth("OPEN");
   assert.equal(w, 23);
@@ -164,4 +164,12 @@ test("the page uses the generated QR and the configured link, and shows no accou
   assert.match(read("../vite.config.js"), /appQrPlugin\(\)/);
   // The link text is a description, not the raw URL with the repository owner's account.
   assert.ok(!PAGE.includes(new URL(APP_DOWNLOAD_URL).pathname.split("/")[1]));
+});
+
+test("the page uses American spelling", () => {
+  // `PAGE` is the visible copy (comments stripped); attribute names like aria-labelledby are code.
+  const copy = PAGE.replace(/aria-labelledby/g, "");
+  for (const word of ["colour", "centre", "centred", "metre", "organis", "favourite", "behaviour", "grey", "licence", "labelled"]) {
+    assert.doesNotMatch(copy, new RegExp(word, "i"), word);
+  }
 });

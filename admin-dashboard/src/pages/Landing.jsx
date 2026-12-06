@@ -74,9 +74,9 @@ function Story() {
             <div className="ld-wrap">
               <div className="ld-ch-copy">
                 <p className="ld-kicker">The curb</p>
-                <h2 id="ld-curb-h" className="ld-h2">Five colours. Your words.</h2>
-                <p className="ld-lede">Set each curb&apos;s LED colour and up to 16 characters of panel text from the dashboard. The Receiver sends it to the curb over LoRa.</p>
-                <ul className="ld-swatches" aria-label="The five LED colours">
+                <h2 id="ld-curb-h" className="ld-h2">Five colors. Your words.</h2>
+                <p className="ld-lede">Set each curb&apos;s LED color and up to 16 characters of panel text from the dashboard. The Receiver sends it to the curb over LoRa.</p>
+                <ul className="ld-swatches" aria-label="The five LED colors">
                   {colors.map((m) => (
                     <li key={m.color} className={mode === "3d" && led.color === m.color ? "is-on" : undefined}>
                       <span className="ld-swatch" style={{ background: LED_HEX[m.color] }} aria-hidden="true" />
@@ -124,7 +124,7 @@ function Story() {
 const B = CURB_TO_RECEIVER_BENCHMARK;
 const STATS = [
   { value: "915", unit: "MHz", label: "LoRa radio", note: "Each curb radios its changes to the Receiver." },
-  { value: "5", unit: "colours", label: "LED colours", note: "Red, blue, green, gold and white." },
+  { value: "5", unit: "colors", label: "LED colors", note: "Red, blue, green, gold and white." },
   { value: "16", unit: "characters", label: "Panel text", note: "Typed on the dashboard, shown on the curb." },
   { value: String(B.medianMs), unit: "ms", label: "Curb to Receiver, median", note: `A simulated benchmark of ${B.samples} events, not measured on the curbs.` },
 ];
@@ -185,7 +185,7 @@ function HowItWorks() {
           ))}
         </ol>
         <p className="ld-fine ld-flow-back" data-reveal>
-          LED colour, text and brightness travel back the same way: dashboard, Firebase, Receiver, curb.
+          LED color, text and brightness travel back the same way: dashboard, Firebase, Receiver, curb.
         </p>
       </div>
     </section>
@@ -271,7 +271,7 @@ function DemoLot() {
 // From docs/USER_GUIDE.md: only what the dashboard does today.
 const FEATURES = [
   { icon: "overview", title: "Free spots", text: "The big number on the Overview is how many spots are free right now, with each lot drawn as a plan." },
-  { icon: "sparkle", title: "LED control", text: "Pick a curb, choose one of five colours, type up to 16 characters and set brightness from 0 to 100%." },
+  { icon: "sparkle", title: "LED control", text: "Pick a curb, choose one of five colors, type up to 16 characters and set brightness from 0 to 100%." },
   { icon: "clock", title: "Timed states", text: "Change what the LEDs show by time of day, like dimming them overnight or showing RESERVED in gold on weekdays." },
   { icon: "offline", title: "Offline alerts", text: "Curbs that are offline or low on battery are listed under Needs attention." },
 ];
