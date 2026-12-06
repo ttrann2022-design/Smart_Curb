@@ -1090,6 +1090,17 @@ button.lp-stall { background: none; border: 0; padding: 0; margin: 0; font: inhe
 .ld-feat-h { margin: 0; font-family: var(--sans); font-size: 18px; font-weight: 700; }
 .ld-feat-p { margin: 0; font-size: 14px; line-height: 1.6; color: var(--nav-text); }
 
+/* Driver app: the QR code on a white tile (its quiet zone is drawn inside the SVG), the link beside it. */
+.ld-app { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-8); align-items: center; }
+.ld-qr { width: 232px; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: #FFFFFF; box-shadow: 0 0 0 1px var(--line-strong); }
+.ld-qr svg { display: block; width: 100%; height: 100%; }
+.ld-app-link { margin: var(--sp-5) 0 0; font-size: 16px; font-weight: 600; }
+.ld-app-link .sws-link { overflow-wrap: anywhere; }
+@media (max-width: 899px) {
+  .ld-app { grid-template-columns: minmax(0, 1fr); gap: var(--sp-6); }
+  .ld-qr { width: min(232px, 70vw); }
+}
+
 /* Quote form (markup unchanged; it keeps its own section head) */
 .ld-sec-head { display: flex; flex-direction: column; gap: var(--sp-3); margin-bottom: var(--sp-6); max-width: 680px; }
 .ld-sec-k { font-family: var(--mono); font-size: 12px; font-weight: 600; letter-spacing: 1.6px; text-transform: uppercase; color: var(--brand); }

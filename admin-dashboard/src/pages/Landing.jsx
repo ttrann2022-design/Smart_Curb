@@ -13,6 +13,9 @@ import logo from "../assets/smartcurb-logo.jpg";
 import Icon from "../components/Icon";
 import LotPlan, { StallMark } from "../components/LotPlan";
 import CurbStory from "../landing/CurbStory";
+import { APP_DOWNLOAD_URL } from "../landing/appLink";
+// Built at build time from APP_DOWNLOAD_URL (scripts/app-qr.mjs): { size, path, dark, light }.
+import appQr from "virtual:app-qr";
 
 // Public page for signed-out visitors at "/". Signed-in staff go straight to the Overview.
 // Honest by design: Smart Wheel Stop is a student prototype, so there are no customers,
@@ -298,7 +301,37 @@ function Dashboard() {
   );
 }
 
-const EMPTY_FORM = { name: "", email: "", organization: "", facilityType: "", message: "", website: "" };
+// The driver app: a QR code to scan from a phone, and the same link as text for anyone
+// already on their phone. The code keeps its white quiet zone, dark modules on white.
+function DriverApp() {
+  return (
+    <section id="app" className="ld-sec ld-app-sec" aria-labelledby="ld-app-h">
+      <div className="ld-wrap ld-app" data-reveal>
+        <div className="ld-qr">
+          <svg
+            viewBox={`0 0 ${appQr.size} ${appQr.size}`}
+            role="img"
+            aria-label="QR code for the Android driver app download"
+            shapeRendering="crispEdges"
+          >
+            <rect width={appQr.size} height={appQr.size} fill={appQr.light} />
+            <path d={appQr.path} fill={appQr.dark} />
+          </svg>
+        </div>
+        <div className="ld-app-copy">
+          <h2 id="ld-app-h" className="ld-h2">Get the driver app</h2>
+          <p className="ld-lede">Android app (APK download)</p>
+          <p className="ld-app-link">
+            <a href={APP_DOWNLOAD_URL} className="sws-link" target="_blank" rel="noopener noreferrer">Download the latest APK from GitHub Releases</a>
+          </p>
+          <p className="ld-fine">Scan the code with your phone&apos;s camera, or open the link on the phone itself.</p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const EMPTY_FORM ={ name: "", email: "", organization: "", facilityType: "", message: "", website: "" };
 const FIELD_ORDER = ["name", "email", "organization", "facilityType", "message"];
 
 // One labelled control with its hint and error wired up for screen readers.
@@ -469,6 +502,7 @@ function Landing() {
         <Numbers />
         <HowItWorks />
         <Dashboard />
+        <DriverApp />
         <QuoteForm />
       </main>
 

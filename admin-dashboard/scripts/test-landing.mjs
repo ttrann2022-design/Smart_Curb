@@ -7,6 +7,9 @@ import { readFileSync, readdirSync } from "node:fs";
 import { LED_COLS, LED_ROWS, LED_HERO, LED_MESSAGES, ledPixels, ledTextWidth } from "../src/landing/ledFont.js";
 import { LED_COLORS, LED_HEX } from "../src/theme.js";
 import { CURB_TO_RECEIVER_BENCHMARK } from "../src/analytics/latencyBenchmarks.js";
+import jsQR from "jsqr";
+import { APP_DOWNLOAD_URL } from "../src/landing/appLink.js";
+import { appQr, qrPath, QUIET_ZONE } from "./app-qr.mjs";
 
 const read = (rel) => readFileSync(new URL(rel, import.meta.url), "utf8");
 const LANDING = read("../src/pages/Landing.jsx");
@@ -98,4 +101,67 @@ test("the latency figure says what it is: a simulated benchmark, not measured on
   assert.match(LANDING, /Receiver to Firebase is measured live/);
   // The number comes from the same file as the Analytics card, not a copy.
   assert.match(LANDING, /String\(B\.medianMs\)/);
+});
+
+// ---- Driver app QR code ----
+
+// The module grid the page's SVG path draws (true = dark), quiet zone included.
+function gridFromPath({ size, path }) {
+  const grid = Array.from({ length: size }, () => Array(size).fill(false));
+  for (const [, x, y, run] of path.matchAll(/M(\d+) (\d+)h(\d+)v1h-\3z/g)) {
+    for (let i = 0; i < Number(run); i++) grid[Number(y)][Number(x) + i] = true;
+  }
+  assert.equal(path.replace(/M\d+ \d+h(\d+)v1h-\1z/g, ""), "", "the path holds only module runs");
+  return grid;
+}
+
+// Draws the grid as pixels, the way a phone camera sees the page, and reads it back.
+function decode(qr, px = 6) {
+  const grid = gridFromPath(qr);
+  const w = qr.size * px;
+  const rgba = new Uint8ClampedArray(w * w * 4);
+  for (let y = 0; y < w; y++) {
+    for (let x = 0; x < w; x++) {
+      const v = grid[Math.floor(y / px)][Math.floor(x / px)] ? 0 : 255;
+      rgba.set([v, v, v, 255], (y * w + x) * 4);
+    }
+  }
+  return jsQR(rgba, w, w)?.data ?? null;
+}
+
+test("the QR code on the page decodes to the configured app link", () => {
+  assert.equal(APP_DOWNLOAD_URL, "https://github.com/ttrann2022-design/Smart_Curb/releases/latest");
+  const qr = appQr();
+  assert.equal(qr.text, APP_DOWNLOAD_URL);
+  assert.equal(decode(qr), APP_DOWNLOAD_URL);
+});
+
+test("the decoder really checks the content: a different link decodes differently", () => {
+  const other = qrPath("https://example.com/other");
+  assert.equal(decode(other), "https://example.com/other");
+  assert.notEqual(appQr().path, other.path);
+});
+
+test("the QR code has a 4-module quiet zone and black-on-white modules", () => {
+  const qr = appQr();
+  assert.ok(QUIET_ZONE >= 4);
+  const grid = gridFromPath(qr);
+  const n = qr.size;
+  for (let i = 0; i < n; i++) {
+    for (let k = 0; k < QUIET_ZONE; k++) {
+      assert.ok(!grid[k][i] && !grid[n - 1 - k][i] && !grid[i][k] && !grid[i][n - 1 - k], `quiet zone at ${i},${k}`);
+    }
+  }
+  assert.equal(qr.dark, "#000000");
+  assert.equal(qr.light, "#FFFFFF");
+});
+
+test("the page uses the generated QR and the configured link, and shows no account name", () => {
+  assert.match(LANDING, /import appQr from "virtual:app-qr";/);
+  assert.match(LANDING, /href=\{APP_DOWNLOAD_URL\}/);
+  assert.match(LANDING, />Get the driver app</);
+  assert.match(LANDING, />Android app \(APK download\)</);
+  assert.match(read("../vite.config.js"), /appQrPlugin\(\)/);
+  // The link text is a description, not the raw URL with the repository owner's account.
+  assert.ok(!PAGE.includes(new URL(APP_DOWNLOAD_URL).pathname.split("/")[1]));
 });
