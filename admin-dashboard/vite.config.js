@@ -2,6 +2,7 @@ import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
 import { DEFAULT_THEME, THEME_IDS } from './src/themes.js'
 import { CONSOLE_THEME_KEY } from './src/console/constants.js'
+import { appQrPlugin } from './scripts/app-qr.mjs'
 
 // Writes build-info.json next to index.html so scripts/check-build.mjs can
 // tell a real, demo or console build apart before anything is deployed.
@@ -67,7 +68,8 @@ const outDir = (mode, env) => (isConsole(env) ? 'dist-console' : mode === 'demo'
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_')
   return {
-    plugins: [react(), buildInfo(mode, env), consoleEntry(env)],
+    // appQrPlugin: the landing page's driver-app QR code, generated here at build time.
+    plugins: [react(), buildInfo(mode, env), consoleEntry(env), appQrPlugin()],
     // Demo and console builds never share a folder with the real site's build.
     build: { outDir: outDir(mode, env), emptyOutDir: true },
   }

@@ -101,6 +101,10 @@ if (expected === "demo" && !isDemo) {
 // Neither app may carry the other's code. Look inside every script the build emitted.
 // The Schedules page's own styles: only customer builds may carry them.
 const SCHEDULE_CSS_MARKER = ".tm-week";
+// Three.js, for the public landing page's 3D curb (src/landing/curbScene.js). It must sit
+// in its own chunk that only the landing page fetches: never in the script index.html
+// loads for every dashboard page, and never in the console.
+const THREE_MARKER = "isWebGLRenderer";
 const styles = readdirSync(join(dir, "assets")).filter((f) => f.endsWith(".css")).map((f) => readFileSync(join(dir, "assets", f), "utf8")).join("\n");
 const scripts = readdirSync(join(dir, "assets"))
   .filter((f) => f.endsWith(".js"))
@@ -118,6 +122,7 @@ if (expected === "console") {
   const ownAssistant = CONSOLE_ASSISTANT_MARKERS.filter((m) => !bundle.includes(m));
   if (ownAssistant.length) fail(`the console bundle is missing the Console Assistant's text: ${ownAssistant.map((m) => `"${m}"`).join(", ")}. If you changed that text, update CONSOLE_ASSISTANT_MARKERS in scripts/check-build.mjs.`);
   if (styles.includes(SCHEDULE_CSS_MARKER)) fail(`the console bundle contains the Schedules page's styles ("${SCHEDULE_CSS_MARKER}").`);
+  if (bundle.includes(THREE_MARKER)) fail("the console bundle contains Three.js, which only the public landing page uses.");
   // Import lots and the Console Assistant ship in this bundle; their tests take a second or two.
   runTests("./test-import.mjs", "the lot import's", "test:import");
   runTests("./test-console-assistant.mjs", "the Console Assistant's", "test:console-assistant");
@@ -134,6 +139,12 @@ if (expected === "console") {
   // The Assistant ships in this bundle: its phrasing tests take well under a second.
   runTests("./test-assistant.mjs", "the Assistant's", "test:assistant");
   if (!styles.includes(SCHEDULE_CSS_MARKER)) fail(`the ${expected} bundle is missing the Schedules page's styles ("${SCHEDULE_CSS_MARKER}").`);
+  const entry = (readFileSync(join(dir, "index.html"), "utf8").match(/<script[^>]+src="\/assets\/([^"]+\.js)"/) || [])[1];
+  if (!entry) fail(`${dir}/index.html loads no script from assets/. Run ${BUILD_CMD[expected]} again.`);
+  if (readFileSync(join(dir, "assets", entry), "utf8").includes(THREE_MARKER)) fail(`the ${expected} entry script (${entry}) contains Three.js: every dashboard page would download it. Load it with import() from the landing page only.`);
+  if (!scripts.some((s) => s.includes(THREE_MARKER))) fail(`the ${expected} bundle has no Three.js chunk, so the landing page's 3D curb is missing.`);
+  // The landing page's LED font and copy rules.
+  runTests("./test-landing.mjs", "the landing page", "test:landing");
   // Timed states ship in this bundle: the evaluator and runner tests need no network.
   runTests("./test-schedule.mjs", "the timed states", "test:schedule");
   // Customer scoping decides which customer's lots and curbs each account sees.
