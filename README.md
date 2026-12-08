@@ -21,7 +21,8 @@
 <p align="center">
   <b>FAU Engineering Senior Design · Fall 2026 · Team Smart Curb</b><br>
   <a href="https://smartcurb-d174e.web.app">Admin dashboard</a> ·
-  <a href="https://smartcurb-d174e--demo-azspi0b7.web.app">Live demo</a> (until Oct 31, 2026)
+  <a href="https://smartcurb-d174e--demo-azspi0b7.web.app">Live demo</a> (until Oct 31, 2026) ·
+  <a href="https://stellular-chimera-494fda.netlify.app/">Parking sign</a>
 </p>
 
 ---
